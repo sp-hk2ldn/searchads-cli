@@ -260,7 +260,15 @@ func runLowVolumeSearchTerms(ctx context.Context, client *appleads.Client, args 
 	}
 	printTermInsights(jsonOut, rows, limit, q.Start, q.End, insightWeekly, map[string]any{
 		"report": "searchterm-low-volume", "adamId": q.AdamID, "countries": q.Countries,
-	}, []string{"week", "countryOrRegion", "impressions", "localSpend", "taps", "tapInstalls", "pctLowVolumeImpressions", "searchTerm"})
+	}, lowVolumeColumns(q.Fields))
+}
+
+func lowVolumeColumns(fields []string) []string {
+	if len(fields) == 0 {
+		fields = []string{"taps", "ttr", "tapInstalls", "tapInstallRate", "cpt", "tapInstallCPI"}
+	}
+	columns := append([]string{"week", "countryOrRegion", "impressions", "localSpend"}, fields...)
+	return append(columns, "pctLowVolumeImpressions", "searchTerm")
 }
 
 func parseLowVolumeSearchTerms(args []string, now time.Time) (appleads.LowVolumeQuery, int, error) {

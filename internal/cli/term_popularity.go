@@ -241,7 +241,7 @@ func printTermInsights(jsonOut bool, rows []map[string]any, limit int, start, en
 		values := make([]string, 0, len(columns))
 		for _, column := range columns {
 			value := row[column]
-			if column == "localSpend" {
+			if column == "localSpend" || column == "cpt" || column == "tapInstallCPI" {
 				spend := mapFromAnyCLI(value)
 				value = nil
 				if spend["amount"] != nil && spend["currency"] != nil {

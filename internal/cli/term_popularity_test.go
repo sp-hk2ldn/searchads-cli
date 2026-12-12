@@ -133,3 +133,13 @@ func TestPrintTermInsightsKeepsOneLinePerRow(t *testing.T) {
 		t.Fatalf("text output = %q, want %q", got, want)
 	}
 }
+
+func TestLowVolumeColumnsFollowRequestedFields(t *testing.T) {
+	got := strings.Join(lowVolumeColumns([]string{"ttr", "cpt"}), ",")
+	if got != "week,countryOrRegion,impressions,localSpend,ttr,cpt,pctLowVolumeImpressions,searchTerm" {
+		t.Fatal(got)
+	}
+	if n := len(lowVolumeColumns(nil)); n != 12 {
+		t.Fatal(n)
+	}
+}
