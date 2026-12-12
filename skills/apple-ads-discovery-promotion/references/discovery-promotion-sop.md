@@ -10,6 +10,14 @@
 - Keyword/ad-group metrics: taps, spend, CPT, installs.
 - Attribution signals (AdServices/MMP where available).
 - Config: target CPA, campaign IDs, brand/competitor lists.
+- Optional: `searchterms low-volume --adamId <id>` for terms below the per-ad-group privacy threshold.
+- Optional: `search-term-popularity --country <CC> --genre <GENRE> --term <text> ...` for relative popularity of candidate terms.
+
+## When to use search term popularity
+- Use it to order or seed candidates: which Discovery terms to test first, which category terms are worth an exact keyword, and which popular genre terms (`--maxRank 100`) are missing from the account.
+- Do not use it as a promotion threshold. It is a relative rank and score within a genre and storefront, not a search count, and it says nothing about relevance, competition, CPT or conversion. Promotion still needs the tap/install/CPA evidence below.
+- Never report it as "searches per month". A term missing from the report is below Apple's 500-search/10-impression bar or outside that genre, not zero.
+- Low-volume rows are per app and storefront, not per ad group. Confirm a term in the normal search-term or keyword report before promoting it.
 
 ## Promotion defaults
 - `min_taps >= 10`

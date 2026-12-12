@@ -93,6 +93,10 @@ Notes:
 
 ## searchterms
 - `searchads searchterms report --campaignId <id> --startDate YYYY-MM-DD --endDate YYYY-MM-DD [--adGroupId <id>] [--minTaps N] [--minSpend X]`
+- `searchads searchterms low-volume --adamId <id> [--country GB,US] [--dateRange LAST_WEEK|LAST_2_WEEKS|LAST_4_WEEKS] [--startDate YYYY-MM-DD --endDate YYYY-MM-DD] [--term text ...] [--contains text] [--fields taps,ttr,tapInstalls,tapInstallRate,cpt,tapInstallCPI] [--limit N]`
+  - Apple's weekly Low Volume Search Term report: search terms aggregated across the whole app and storefront, so terms too quiet for the per-ad-group report still appear. Default window `LAST_4_WEEKS`.
+  - Explicit dates: start must be a Sunday and the range at most 28 days. Weeks are UTC Sunday–Saturday.
+  - Rows always include `week`, `countryOrRegion`, `searchTerm`, `impressions`, `localSpend` and `pctLowVolumeImpressions`; `--fields` picks the optional metrics (all six by default).
 
 ## negatives
 - `searchads negatives list --campaignId <id> [--adGroupId <id>]`
@@ -109,6 +113,16 @@ Outputs:
 - locally generated CSV of Insights data
 - normalized JSON
 - decision table JSON for review alongside performance metrics (no inferred spend/conversion advice)
+
+## search-term-popularity
+- `searchads search-term-popularity --country GB[,US] [--genre HEALTH_FITNESS[,LIFESTYLE]] [--term "sleep sounds" ...] [--contains text | --startsWith text] [--granularity WEEKLY|MONTHLY] [--dateRange LAST_WEEK|LAST_4_WEEKS|LAST_MONTH|LAST_3_MONTHS] [--startDate YYYY-MM-DD --endDate YYYY-MM-DD] [--maxRank N] [--sort field:ASC|DESC ...] [--limit N]`
+- Apple's Search Term Popularity report. Not tied to an app: `--adamId` is not used. `--country` is required.
+- `--term` is repeatable and matches exactly; it is not split on commas. `--contains` and `--startsWith` are case-insensitive. Use only one of the three.
+- `--genre`: BUSINESS, EDUCATION, ENTERTAINMENT, FINANCE, FOOD_DRINK, GAMES, HEALTH_FITNESS, LIFESTYLE, NEW_PUBLICATION, PHOTO_VIDEO, PRODUCTIVITY_UTILITIES, SHOPPING, SOCIAL_NETWORKING, SPORTS, TRAVEL.
+- Weekly (default `LAST_WEEK`) uses completed UTC Sunday–Saturday weeks; explicit dates must start on a Sunday and end on a Saturday. Monthly (default `LAST_MONTH`) uses calendar months.
+- `--maxRank N` keeps terms ranked N or better in their genre. `--sort` takes up to two fields; Apple's default is `genre` then `rankInGenre`, ascending.
+- Rows: `week` or `month`, `countryOrRegion`, `genre`, `searchTerm`, `rankInGenre`, `searchPopularityInGenre` (1–100), `searchPopularity1to100`, `searchPopularity1to5`. `--json` returns them as Apple sent them.
+- Writes no files.
 
 ## reports (retired saved Custom Reports)
 
@@ -141,4 +155,7 @@ searchads negatives pause --campaignId 123 --text "free" --text "cheap" --json
 
 # Fetch current impression-share insights
 searchads sov-report --adamId 123456 --reportType ALL_SLOTS --out reports/sov --json
+
+# Top 50 health and fitness search terms in the UK last week
+searchads search-term-popularity --country GB --genre HEALTH_FITNESS --maxRank 50 --json
 ```

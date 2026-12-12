@@ -18,6 +18,19 @@ Preserve `lowImpressionShare` / `highImpressionShare` bounds and `searchPopulari
 
 Search-term performance reports use account timezone (`ORTZ`); other performance reports use UTC. Account for this difference when comparing days. Missing optional daily metric objects are not evidence of a decoding failure or proof of zero activity.
 
+## Search term popularity
+
+Use `search-term-popularity --country <CC> --genre <GENRE> [--term <text> ...] --json` to compare candidate search terms before adding them as keywords, or to find popular terms in a genre (`--maxRank 100`). It is read-only, spends nothing and needs no app ID.
+
+- The scores are relative. `rankInGenre` is the term's position among up to 500 terms in that genre and storefront. `searchPopularityInGenre` and `searchPopularity1to100` are 1–100 scores; `searchPopularity1to5` is the coarse 1–5 band that `sov-report` also shows. None of them is a search count. Never write "X searches per week/month" from them, and don't compare scores across countries as if they were volumes.
+- Apple only includes terms with at least 500 searches and 10 impressions in the period. A missing term means "below that bar or not in this genre", not zero searches.
+- Popularity says nothing about relevance, competition, cost or conversion. Use it to choose and order candidates; promote or bid only on performance evidence (keyword and search-term reports, impression share, installs, CPA).
+- Weekly data is published Mondays 07:00 UTC and kept 65 weeks; monthly data is published on the 5th and kept 15 months. Record country, genre, granularity and window with every result.
+
+## Low-volume search terms
+
+Use `searchterms low-volume --adamId <id> --json` to see terms that the per-ad-group search-term report hides for privacy. Rows are aggregated per app, storefront and week, not per ad group or keyword, so they cannot be traced to a match type. Use them to spot Discovery candidates and negatives; confirm in the normal reports before acting. Money fields are `{amount, currency}` objects with string amounts in the ad account's currency.
+
 ## Writes and unsupported operations
 
 The client sends each mutation once, with no automatic retry, redirect, authentication replay or v5 fallback. Agents and wrapper scripts must preserve that boundary. After a timeout, connection loss or error, read current state before deciding whether a manual retry is appropriate. For multi-step or bulk workflows, reconcile each item; an error does not prove earlier changes were rolled back. Only resume changes already authorized by the user.
