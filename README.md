@@ -68,6 +68,13 @@ searchads negatives add \
 
 # Query impression share and export locally
 searchads sov-report --adamId 123456 --reportType ALL_SLOTS --out reports/sov --json
+
+# Rank search terms by Apple's popularity score for one genre and storefront
+searchads search-term-popularity --country GB --genre HEALTH_FITNESS \
+  --term "sleep sounds" --term "white noise" --json
+
+# Search terms too quiet for the normal search-term report, aggregated per app
+searchads searchterms low-volume --adamId 123456 --country GB --dateRange LAST_4_WEEKS --json
 ```
 
 IDs above are examples. Don't paste real campaign/account output into public issues or screenshots without redacting it first.
@@ -105,7 +112,9 @@ The recommended pattern is **read freely, mutate carefully**:
 - `searchads keywords [list|find|report|add|pause|activate|remove|rebid|pause-by-text] --campaignId <id> --adGroupId <id> [flags] [--json]`
 - `searchads searchterms report --campaignId <id> [--adGroupId <id>] --startDate YYYY-MM-DD --endDate YYYY-MM-DD [--minTaps N] [--minSpend X] [--json]`
 - `searchads negatives [list|add|remove|pause|activate] --campaignId <id> [--adGroupId <id>] [--negativeKeywordId <id> ...] [--text <kw> ...] [--matchType EXACT|BROAD] [--json]`
+- `searchads searchterms low-volume --adamId <id> [--country GB,US] [--dateRange LAST_WEEK|LAST_2_WEEKS|LAST_4_WEEKS] [--term text ...] [--contains text] [--fields taps,ttr,...] [--limit N] [--json]`
 - `searchads sov-report --adamId <id> [--country GB,US] [--dateRange LAST_4_WEEKS] [--out reports/sov] [--json]`
+- `searchads search-term-popularity --country GB[,US] [--genre HEALTH_FITNESS] [--term text ... | --contains text | --startsWith text] [--granularity WEEKLY|MONTHLY] [--dateRange LAST_WEEK|LAST_4_WEEKS|LAST_MONTH|LAST_3_MONTHS] [--maxRank N] [--sort field:ASC|DESC] [--limit N] [--json]`
 - `searchads reports [list|get|download] [--reportId <id>] [--state COMPLETED] [--nameContains text] [--limit N] [--out reports/custom/id.csv] [--json]`
 - `searchads budget-orders [list|get|create|update] [--budgetOrderId <id>] [--budgetAmount N] [--budgetCurrency GBP] [--json]`
 
@@ -159,7 +168,8 @@ go test ./...
 ## Notes
 
 - Auth flow: ES256 client-secret JWT, Apple token exchange, organization identity via `/v1/me`, account discovery via `/v1/acls`.
-- SOV uses synchronous Insights queries. Saved custom-report commands return an unsupported error.
+- SOV, search term popularity and low-volume search terms use synchronous Insights queries. Saved custom-report commands return an unsupported error.
+- Search term popularity is a relative score and rank within a genre and storefront. It is not a search count: never turn it into "searches per month". See [the agent guide](docs/PLATFORM_API_AGENT_GUIDE.md#search-term-popularity).
 - Open source release checklist: [docs/OPEN_SOURCE_RELEASE_CHECKLIST.md](docs/OPEN_SOURCE_RELEASE_CHECKLIST.md)
 - Contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Security policy: [SECURITY.md](SECURITY.md)
@@ -169,5 +179,7 @@ go test ./...
 
 - Report queries paginate with `offset` and `pageSize`; daily performance windows are limited by Apple to 90 days.
 - SOV uses completed UTC weeks, up to four weeks per query. `--reportType` selects `ALL_SLOTS` (default) or `FIRST_SLOT`.
+- Search term popularity uses completed UTC Sunday–Saturday weeks (published Mondays 07:00 UTC, kept 65 weeks) or calendar months (published on the 5th, kept 15 months).
+- Low-volume search terms cover at most 28 days per query, in completed UTC weeks.
 - Writes are sent once: no retry, redirect replay, alternate endpoint or v5 fallback. On an uncertain network outcome, inspect current state before retrying manually.
 - See [the migration inventory](docs/PLATFORM_API_MIGRATION.md) for retired operations and JSON compatibility changes.

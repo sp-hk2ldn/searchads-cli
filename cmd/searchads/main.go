@@ -129,6 +129,10 @@ func main() {
 		c := appleads.NewClient(nil)
 		c.SetAdAccountID(accountID)
 		cli.RunSearchTerms(ctx, c, commandArgs, hasFlag(args, "--json"))
+	case "search-term-popularity":
+		c := appleads.NewClient(nil)
+		c.SetAdAccountID(accountID)
+		cli.RunTermPopularity(ctx, c, args[2:])
 	case "negatives":
 		commandArgs := []string{}
 		if len(args) > 2 {
@@ -198,6 +202,11 @@ Commands:
   searchads ad-rejections [find|get|assets] [flags] [--json]
   searchads keywords [list|find|report|add|pause|activate|remove|rebid|pause-by-text] --campaignId <id> --adGroupId <id> [flags] [--json]
   searchads searchterms report --campaignId <id> [--adGroupId <id>] --startDate YYYY-MM-DD --endDate YYYY-MM-DD [--minTaps N] [--minSpend X] [--json]
+  searchads searchterms low-volume --adamId <id> [--country GB,US] [--dateRange LAST_WEEK|LAST_2_WEEKS|LAST_4_WEEKS]
+    [--startDate YYYY-MM-DD --endDate YYYY-MM-DD] [--term text ... | --contains text] [--fields taps,ttr,...] [--limit N] [--json]
+  searchads search-term-popularity --country GB,US [--genre HEALTH_FITNESS,LIFESTYLE] [--term text ... | --contains text | --startsWith text]
+    [--granularity WEEKLY|MONTHLY] [--dateRange LAST_WEEK|LAST_4_WEEKS|LAST_MONTH|LAST_3_MONTHS]
+    [--startDate YYYY-MM-DD --endDate YYYY-MM-DD] [--maxRank N] [--sort field:ASC|DESC ...] [--limit N] [--json]
   searchads negatives [list|add|remove|pause|activate] --campaignId <id> [--adGroupId <id>] [--negativeKeywordId <id> ...] [--text <kw> ...] [--matchType EXACT|BROAD] [--json]
   searchads sov-report --adamId <id> [--country GB,US] [--dateRange LAST_4_WEEKS] [--out reports/sov] [--json]
   searchads reports [list|get|download] [--reportId <id>] [--state COMPLETED] [--nameContains text] [--limit N] [--out reports/custom/id.csv] [--json]

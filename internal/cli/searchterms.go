@@ -4,12 +4,18 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"searchads-cli/internal/appleads"
 )
 
 func RunSearchTerms(ctx context.Context, client *appleads.Client, args []string, jsonOut bool) {
+	if actionFromArgs(args, "report") == "low-volume" {
+		runLowVolumeSearchTerms(ctx, client, args[1:], jsonOut)
+		return
+	}
 	if err := ensureCredentialsPresent(); err != nil {
 		respondCommandError("searchterms", jsonOut, err)
 		return
@@ -234,4 +240,61 @@ func RunSearchTerms(ctx context.Context, client *appleads.Client, args []string,
 		ir, _ := row["installRate"].(float64)
 		fmt.Printf("%.4f\t%d\t%d\t%.4f\t%.4f\t%s\n", spend, taps, installs, itemCPT, ir, term)
 	}
+}
+
+func runLowVolumeSearchTerms(ctx context.Context, client *appleads.Client, args []string, jsonOut bool) {
+	fail := func(err error) { respondCommandError("searchterms low-volume", jsonOut, err) }
+	q, limit, err := parseLowVolumeSearchTerms(args, time.Now())
+	if err != nil {
+		fail(err)
+		return
+	}
+	if err = ensureCredentialsPresent(); err != nil {
+		fail(err)
+		return
+	}
+	rows, err := client.QueryLowVolumeSearchTerms(ctx, q)
+	if err != nil {
+		fail(err)
+		return
+	}
+	printTermInsights(jsonOut, rows, limit, q.Start, q.End, insightWeekly, map[string]any{
+		"report": "searchterm-low-volume", "adamId": q.AdamID, "countries": q.Countries,
+	}, lowVolumeColumns(q.Fields))
+}
+
+func lowVolumeColumns(fields []string) []string {
+	if len(fields) == 0 {
+		fields = []string{"taps", "ttr", "tapInstalls", "tapInstallRate", "cpt", "tapInstallCPI"}
+	}
+	columns := append([]string{"week", "countryOrRegion", "impressions", "localSpend"}, fields...)
+	return append(columns, "pctLowVolumeImpressions", "searchTerm")
+}
+
+func parseLowVolumeSearchTerms(args []string, now time.Time) (appleads.LowVolumeQuery, int, error) {
+	var q appleads.LowVolumeQuery
+	flags, limit, err := parseTermInsightFlags(args, "--adamId", "--appId", "--fields")
+	if err != nil {
+		return q, 0, err
+	}
+	adamID, appID := strings.TrimSpace(flags.value("--adamId")), strings.TrimSpace(flags.value("--appId"))
+	if adamID != "" && appID != "" && adamID != appID {
+		return q, 0, fmt.Errorf("conflicting --adamId and --appId")
+	}
+	q.AdamID = firstNonEmptyString(adamID, appID)
+	if id, err := strconv.ParseInt(q.AdamID, 10, 64); err != nil || id <= 0 {
+		return q, 0, fmt.Errorf("Missing/invalid --adamId <id>")
+	}
+	q.Countries = normalizeUpperValues(splitCSVValues(flags["--country"]))
+	q.Terms, q.Contains = flags["--term"], flags.value("--contains")
+	q.Fields = splitCSVValues(flags["--fields"])
+	for _, field := range q.Fields {
+		switch field {
+		case "taps", "ttr", "tapInstalls", "tapInstallRate", "cpt", "tapInstallCPI":
+		default:
+			return q, 0, fmt.Errorf("invalid --fields value %q", field)
+		}
+	}
+	q.Start, q.End, err = resolveTermInsightDates(flags, now, false, true)
+	return q, limit, err
 }

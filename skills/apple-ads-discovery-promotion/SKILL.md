@@ -11,10 +11,10 @@ description: Discovery, promotion, and isolation operational skill for Apple Ads
 - A user wants an automation spec for safe keyword expansion and isolation.
 
 ## Workflow
-1. Pull Discovery search term and keyword/ad-group performance data for the configured window.
+1. Pull Discovery search term and keyword/ad-group performance data for the configured window. Add `searchterms low-volume --adamId <id>` for terms too quiet for the per-ad-group report.
 2. Normalize and dedupe terms; exclude terms already added as exact keywords or negatives.
 3. Score terms by promotion thresholds (taps, installs, CPA, TTR).
-4. Classify winners into Brand/Category/Competitor targets.
+4. Classify winners into Brand/Category/Competitor targets. Optionally rank candidates with `search-term-popularity` for the app's genre and storefront (relative score, not volume; see the SOP).
 5. Promote winners as exact-match keywords in target ad groups.
 6. Add promoted terms as exact-match negatives in Discovery ad groups.
 7. Emit audit logs and reasons per term (why promoted/skipped).
