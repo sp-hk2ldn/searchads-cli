@@ -191,15 +191,34 @@ func (c *Client) query(ctx context.Context, path string, filters []any) (map[str
 	return p, nil
 }
 
-// queryBody drains every page, including exact page multiples and APIs that omit totalCount.
 func (c *Client) queryBody(ctx context.Context, path string, a *authContext, body map[string]any) (map[string]any, error) {
+	p, e := c.queryBodyPaged(ctx, path, a, body, 200, false)
+	if e != nil {
+		return nil, e
+	}
+	rows, collection := p["data"].([]any)
+	if !collection {
+		rows = getReportRows(p)
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		left, right := mapFromAny(rows[i]), mapFromAny(rows[j])
+		if !collection {
+			left, right = mapFromAny(left["metadata"]), mapFromAny(right["metadata"])
+		}
+		return intFromAny(left["id"]) < intFromAny(right["id"])
+	})
+	return p, nil
+}
+
+// queryBodyPaged drains pages in server order, including when totalCount is omitted.
+func (c *Client) queryBodyPaged(ctx context.Context, path string, a *authContext, body map[string]any, pageSize int, trustTotalCount bool) (map[string]any, error) {
 	var all []any
 	all = make([]any, 0)
 	offset := 0
 	last := ""
 	report := strings.HasPrefix(path, "/reports/") || strings.HasPrefix(path, "/insights/")
 	for {
-		body["pagination"] = map[string]any{"offset": offset, "pageSize": 200}
+		body["pagination"] = map[string]any{"offset": offset, "pageSize": pageSize}
 		p, e := c.postJSON(ctx, appleAdsAPIBase+path, a, body)
 		if e != nil {
 			return nil, e
@@ -237,24 +256,22 @@ func (c *Client) queryBody(ctx context.Context, path string, a *authContext, bod
 			break
 		}
 		offset += len(rows)
-		if total, exists := page["totalCount"]; exists && offset >= intFromAny(total) {
-			break
+		if total, exists := page["totalCount"]; exists {
+			if offset >= intFromAny(total) {
+				break
+			}
+			if trustTotalCount {
+				continue
+			}
 		}
 		size := intFromAny(page["pageSize"])
 		if size <= 0 {
-			size = 200
+			size = pageSize
 		}
 		if len(rows) < size {
 			break
 		}
 	}
-	sort.SliceStable(all, func(i, j int) bool {
-		left, right := mapFromAny(all[i]), mapFromAny(all[j])
-		if report {
-			left, right = mapFromAny(left["metadata"]), mapFromAny(right["metadata"])
-		}
-		return intFromAny(left["id"]) < intFromAny(right["id"])
-	})
 	if report {
 		return map[string]any{"data": map[string]any{"rows": all}}, nil
 	}
