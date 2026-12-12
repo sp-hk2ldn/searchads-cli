@@ -269,7 +269,11 @@ func parseLowVolumeSearchTerms(args []string, now time.Time) (appleads.LowVolume
 	if err != nil {
 		return q, 0, err
 	}
-	q.AdamID = firstNonEmptyString(flags.value("--adamId"), flags.value("--appId"))
+	adamID, appID := strings.TrimSpace(flags.value("--adamId")), strings.TrimSpace(flags.value("--appId"))
+	if adamID != "" && appID != "" && adamID != appID {
+		return q, 0, fmt.Errorf("conflicting --adamId and --appId")
+	}
+	q.AdamID = firstNonEmptyString(adamID, appID)
 	if id, err := strconv.ParseInt(q.AdamID, 10, 64); err != nil || id <= 0 {
 		return q, 0, fmt.Errorf("Missing/invalid --adamId <id>")
 	}

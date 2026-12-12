@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"io"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -69,5 +71,65 @@ func TestPopularitySort(t *testing.T) {
 	}
 	if _, err = parsePopularitySort([]string{"rankInGenre", "searchTerm", "week"}); err == nil {
 		t.Fatal("accepted three sort fields")
+	}
+}
+
+func TestTermInsightRejectsEmptyCommaLists(t *testing.T) {
+	for _, tc := range []struct {
+		flag, value string
+		lowVolume   bool
+	}{
+		{"--country", ",", false},
+		{"--genre", ",", false},
+		{"--genre", " , ", false},
+		{"--country", ",", true},
+		{"--fields", ",", true},
+	} {
+		var err error
+		if tc.lowVolume {
+			_, _, err = parseLowVolumeSearchTerms([]string{"--adamId", "123", tc.flag, tc.value}, time.Time{})
+		} else {
+			_, _, err = parseTermPopularity([]string{"--country", "GB", tc.flag, tc.value}, time.Time{})
+		}
+		if want := tc.flag + " requires a value"; err == nil || err.Error() != want {
+			t.Errorf("%s %q (low-volume=%t): got %v, want %q", tc.flag, tc.value, tc.lowVolume, err, want)
+		}
+	}
+}
+
+func TestLowVolumeAppIDAliases(t *testing.T) {
+	args := []string{"--adamId", "123", "--appId", "456"}
+	_, _, err := parseLowVolumeSearchTerms(args, time.Time{})
+	if err == nil || err.Error() != "conflicting --adamId and --appId" {
+		t.Fatalf("expected conflicting app IDs error, got %v", err)
+	}
+	args[3] = "123"
+	q, _, err := parseLowVolumeSearchTerms(args, time.Time{})
+	if err != nil || q.AdamID != "123" {
+		t.Fatalf("matching app IDs: adamId=%q, err=%v", q.AdamID, err)
+	}
+}
+
+func TestPrintTermInsightsKeepsOneLinePerRow(t *testing.T) {
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	stdout := os.Stdout
+	defer func() { os.Stdout = stdout }()
+	os.Stdout = writer
+	rows := []map[string]any{{"searchTerm": "one\ttwo\rthree\nfour", "taps": float64(3)}}
+	printTermInsights(false, rows, 0, "2026-01-04", "2026-01-10", insightWeekly, nil, []string{"searchTerm", "taps"})
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "2026-01-04..2026-01-10 WEEKLY_SUN_SAT rows=1\none two three four\t3\n"
+	if string(got) != want {
+		t.Fatalf("text output = %q, want %q", got, want)
 	}
 }

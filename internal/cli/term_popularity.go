@@ -127,6 +127,12 @@ func parseTermInsightFlags(args []string, extra ...string) (termInsightFlags, in
 		if i == len(args) || strings.HasPrefix(args[i], "--") || strings.TrimSpace(args[i]) == "" {
 			return nil, 0, fmt.Errorf("%s requires a value", name)
 		}
+		switch name {
+		case "--country", "--genre", "--fields":
+			if len(splitCSVValues(args[i:i+1])) == 0 {
+				return nil, 0, fmt.Errorf("%s requires a value", name)
+			}
+		}
 		if len(flags[name]) > 0 && !slices.Contains(repeatable, name) {
 			return nil, 0, fmt.Errorf("%s may only be provided once", name)
 		}
@@ -230,6 +236,7 @@ func printTermInsights(jsonOut bool, rows []map[string]any, limit int, start, en
 		return
 	}
 	fmt.Printf("%s..%s %s rows=%d\n", start, end, granularity, count)
+	sanitize := strings.NewReplacer("\t", " ", "\r", " ", "\n", " ")
 	for _, row := range rows {
 		values := make([]string, 0, len(columns))
 		for _, column := range columns {
@@ -244,7 +251,7 @@ func printTermInsights(jsonOut bool, rows []map[string]any, limit int, start, en
 			if value == nil {
 				values = append(values, "-")
 			} else {
-				values = append(values, insightCSVValue(value))
+				values = append(values, sanitize.Replace(insightCSVValue(value)))
 			}
 		}
 		fmt.Println(strings.Join(values, "\t"))
