@@ -395,7 +395,7 @@ func (c *Client) CreateAdGroup(
 		"name":         name,
 		"status":       status,
 		"pricingModel": "CPT",
-		"startTime":    time.Now().UTC().Format(time.RFC3339Nano),
+		"startTime":    platformTime(time.Now().UTC().Format(time.RFC3339Nano)),
 	}
 	if defaultBid != nil && *defaultBid > 0 {
 		body["bidStrategy"] = map[string]any{"bidStrategyType": "MANUAL_CPT", "bidStrategyGoal": "TAP", "bid": map[string]any{

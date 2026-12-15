@@ -184,6 +184,9 @@ func TestPlatformEntityWriteBodies(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/v1/adgroups":
+			if _, e := time.Parse("2006-01-02T15:04:05.000", stringFromAny(b["startTime"])); e != nil {
+				t.Fatalf("invalid Platform ad group startTime: %v", b["startTime"])
+			}
 			if b["pricingModel"] != "CPT" || mapFromAny(mapFromAny(b["bidStrategy"])["bid"])["amount"] != "1.5000" || intFromAny(b["campaignId"]) != 10 {
 				t.Fatal(b)
 			}
